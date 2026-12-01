@@ -1,0 +1,4 @@
+# Opcional: resumen abstractivo con mT5 (descarga ~2.3 GB la primera vez que se usa)
+transformers>=4.40
+sentencepiece>=0.2
+protobuf>=4.25

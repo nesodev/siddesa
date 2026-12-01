@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIDDESA - Detección de defectos en acero</title>
+  <link rel="stylesheet" href="/static/css/estilos.css">
+</head>
+<body>
+<!-- ============ MENÚ LATERAL ============ -->
+<aside class="menu">
+  <div class="logo">SIDDESA<small>Defectos en superficies de acero</small></div>
+  <nav>
+    <a data-pantalla="inicio" class="activo">Inicio</a>
+    <a data-pantalla="dataset">Dataset</a>
+    <span class="grupo-menu">Módulos de IA</span>
+    <a data-pantalla="clasificacion">M1 · Clasificación</a>
+    <a data-pantalla="clustering">M2 · Clustering</a>
+    <a data-pantalla="severidad">M3 · Severidad</a>
+    <a data-pantalla="series">M4 · Series temporales</a>
+    <a data-pantalla="resumen">M5 · Resumen de texto</a>
+    <span class="grupo-menu">Gestión</span>
+    <a data-pantalla="conocimiento">Base de conocimiento</a>
+    <a data-pantalla="historial">Historial y reportes</a>
+  </nav>
+  <div class="dispositivo">
+    <label>Procesar con:</label>
+    <select id="selDispositivo">
+      <option value="cpu">CPU</option>
+      <option value="cuda">GPU (NVIDIA CUDA)</option>
+    </select>
+    <small id="infoGpu"></small>
+  </div>
+</aside>
+
+<main>
+  <header class="barra">
+    <h1 id="titulo">Inicio</h1>
+    <span id="estadoDataset" class="chip">Sin dataset cargado</span>
+  </header>
+
+  <!-- ============ INICIO ============ -->
+  <section id="inicio" class="pantalla visible">
+    <div class="tarjetas" id="tarjetasInicio"></div>
+    <div class="fila">
+      <div class="caja">
+        <h3>Pasos recomendados</h3>
+        <ol class="pasos">
+          <li><b>Dataset:</b> suba el archivo comprimido (ZIP, 7z, TAR) o escriba la ruta de la carpeta.</li>
+          <li><b>M2 Clustering:</b> agrupe las imágenes, nombre cada grupo y escriba su mantenimiento.</li>
+          <li><b>M1 Clasificación:</b> entrene el clasificador con las carpetas o con los grupos nombrados.</li>
+          <li><b>M3 Severidad:</b> entrene el modelo de severidad y defina los umbrales de decisión.</li>
+          <li><b>M1 Clasificación:</b> inspeccione imágenes nuevas (clase, Grad-CAM, severidad y mantenimiento).</li>
+          <li><b>M4 / M5:</b> pronostique defectos por periodo y resuma informes técnicos.</li>
+          <li><b>Historial:</b> exporte los resultados a CSV o PDF.</li>
+        </ol>
+      </div>
+      <div class="caja">
+        <h3>Defectos detectados (historial)</h3>
+        <div id="graficoInicio" class="vacio">Aún no hay inspecciones.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DATASET ============ -->
+  <section id="dataset" class="pantalla">
+    <div class="fila">
+      <div class="caja">
+        <h3>Opción 1: Subir archivo comprimido</h3>
+        <p class="ayuda">ZIP, 7z, TAR o TAR.GZ con hasta 10 000 imágenes (JPG, PNG, BMP, TIF, WEBP, GIF). Si las imágenes están en subcarpetas, el nombre de la subcarpeta se usa como etiqueta.</p>
+        <input type="file" id="archivoDataset" accept=".zip,.7z,.tar,.gz,.tgz">
+        <button id="btnSubir">Subir y cargar</button>
+      </div>
+      <div class="caja">
+        <h3>Opción 2: Ruta local (más rápido)</h3>
+        <p class="ayuda">Escriba la ruta de una carpeta o de un archivo comprimido de su PC. Ejemplo: <code>C:\Users\usuario\Downloads\archive.zip</code></p>
+        <input type="text" id="rutaDataset" placeholder="C:\ruta\al\dataset.zip o carpeta">
+        <button id="btnRuta">Cargar desde ruta</button>
+      </div>
+      <div class="caja">
+        <h3>Datasets cargados antes</h3>
+        <select id="selAnteriores"></select>
+        <button id="btnAbrir" class="sec">Abrir</button>
+        <button id="btnEliminarDs" class="peligro">Eliminar</button>
+      </div>
+    </div>
+    <div id="tareaDataset"></div>
+    <div id="resumenDataset"></div>
+    <div id="exploradorDataset" class="caja oculto">
+      <h3>Explorar todas las imágenes</h3>
+      <div class="controles">
+        <label>Etiqueta: <select id="filtroEtiqueta"></select></label>
+        <button id="btnAnterior" class="sec">◀ Anterior</button>
+        <span id="infoPagina"></span>
+        <button id="btnSiguiente" class="sec">Siguiente ▶</button>
+      </div>
+      <div id="galeriaExplorar" class="galeria"></div>
+    </div>
+  </section>
+
+  <!-- ============ M1 CLASIFICACIÓN ============ -->
+  <section id="clasificacion" class="pantalla">
+    <div class="pestanas"><button data-tab="clfEntrenar" class="activo">Entrenar modelo</button><button data-tab="clfPredecir">Clasificar imágenes</button></div>
+    <div id="clfEntrenar" class="tab visible">
+      <div class="caja">
+        <h3>Entrenamiento (MobileNetV2 + transferencia de aprendizaje)</h3>
+        <p class="ayuda">División estratificada 70 % / 15 % / 15 %. Fase 1: se entrena solo la cabeza de clasificación. Fase 2: ajuste fino de las últimas capas. Detención temprana con la pérdida de validación.</p>
+        <div class="controles">
+          <label>Etiquetas desde: <select id="clfFuente"></select></label>
+          <label>Épocas fase 1: <input type="number" id="clfE1" value="5" min="1" max="50"></label>
+          <label>Épocas fase 2: <input type="number" id="clfE2" value="3" min="0" max="50"></label>
+          <button id="btnEntrenarClf">Entrenar</button>
+        </div>
+      </div>
+      <div id="tareaClf"></div>
+      <div id="metricasClf"></div>
+    </div>
+    <div id="clfPredecir" class="tab">
+      <div class="caja">
+        <h3>Clasificar una o varias imágenes</h3>
+        <div class="controles">
+          <input type="file" id="archivosPredecir" multiple accept="image/*,.bmp,.tif,.tiff">
+          <label>Umbral de confianza: <input type="range" id="umbralConf" min="0.3" max="0.99" step="0.01" value="0.70"> <b id="valUmbral">0.70</b></label>
+          <button id="btnPredecir">Clasificar</button>
+        </div>
+      </div>
+      <div id="tareaPred"></div>
+      <div id="resultadosPred"></div>
+    </div>
+  </section>
+
+  <!-- ============ M2 CLUSTERING ============ -->
+  <section id="clustering" class="pantalla">
+    <div class="caja">
+      <h3>Agrupar imágenes sin usar etiquetas</h3>
+      <p class="ayuda">Embeddings de MobileNetV2 → estandarización → PCA (95 % de varianza) → K-Means o DBSCAN. Luego podrá nombrar cada grupo y escribir su mantenimiento.</p>
+      <div class="controles">
+        <label>Algoritmo: <select id="cluAlg"><option value="kmeans">K-Means</option><option value="dbscan">DBSCAN</option></select></label>
+        <label class="soloKmeans">K (grupos): <input type="number" id="cluK" value="6" min="2" max="30"></label>
+        <label class="soloDbscan oculto">eps: <input type="number" id="cluEps" placeholder="automático" step="0.5"></label>
+        <label class="soloDbscan oculto">Mín. muestras: <input type="number" id="cluMin" value="10"></label>
+        <label>Proyección 2D: <select id="cluProy"><option value="tsne">t-SNE</option><option value="pca">PCA (rápido)</option></select></label>
+        <label>Umbral de coincidencia: <input type="number" id="cluUmbral" value="0.50" step="0.05" min="0.1" max="0.95"></label>
+      </div>
+      <div class="controles">
+        <button id="btnBuscarK" class="sec">Buscar K (codo y silueta)</button>
+        <button id="btnCluster">Ejecutar clustering</button>
+      </div>
+    </div>
+    <div id="tareaClu"></div>
+    <div id="resultadoK"></div>
+    <div id="resultadoClu"></div>
+  </section>
+
+  <!-- ============ M3 SEVERIDAD ============ -->
+  <section id="severidad" class="pantalla">
+    <div class="caja">
+      <h3>Índice de severidad (0 a 100)</h3>
+      <p class="ayuda">Índice = 100 × (0.5 × área afectada + 0.3 × contraste normalizado + 0.2 × peso de la clase). El área se toma de las anotaciones XML si existen; si no, por segmentación con umbral adaptativo. El peso de la clase sale de la criticidad guardada en la base de conocimiento (Baja 0.3, Media 0.6, Alta 1.0). Se comparan Random Forest y Gradient Boosting con validación cruzada de 5 particiones.</p>
+      <div class="controles">
+        <label>Clases desde: <select id="sevFuente"></select></label>
+        <label>Umbral observación: <input type="number" id="sevObs" value="35"></label>
+        <label>Umbral rechazo: <input type="number" id="sevRech" value="65"></label>
+        <button id="btnEntrenarSev">Entrenar modelo de severidad</button>
+      </div>
+    </div>
+    <div id="tareaSev"></div>
+    <div id="resultadoSev"></div>
+    <div class="caja">
+      <h3>Evaluar una imagen</h3>
+      <div class="controles">
+        <input type="file" id="archivoSev" accept="image/*,.bmp,.tif,.tiff">
+        <label>Clase (opcional): <input type="text" id="claseSev" placeholder="ej. Rayaduras"></label>
+        <button id="btnEvaluarSev" class="sec">Evaluar</button>
+      </div>
+      <div id="resultadoEvalSev"></div>
+    </div>
+  </section>
+
+  <!-- ============ M4 SERIES ============ -->
+  <section id="series" class="pantalla">
+    <div class="caja">
+      <h3>Pronóstico de defectos por periodo</h3>
+      <p class="ayuda">Fuentes: serie <b>sintética</b> generada a partir del dataset (el conjunto NEU no tiene fechas), un <b>CSV</b> de la planta con columnas <code>fecha, cantidad</code> (y opcional <code>tipo</code>), o el <b>historial</b> de inspecciones. Modelos: ingenuo, SARIMA y LSTM; se elige el de menor RMSE en el tramo final reservado.</p>
+      <div class="controles">
+        <label>Fuente: <select id="serFuente"><option value="sintetica">Sintética (desde el dataset)</option><option value="csv">Archivo CSV</option><option value="historial">Historial de inspecciones</option></select></label>
+        <input type="file" id="serCsv" accept=".csv" class="oculto">
+        <label>Periodo: <select id="serPeriodo"><option value="D">Día</option><option value="W">Semana</option></select></label>
+        <label>Horizonte: <input type="number" id="serH" value="14" min="1" max="90"></label>
+        <label>Límite de control: <input type="number" id="serLim" placeholder="automático"></label>
+        <button id="btnSeries">Analizar y pronosticar</button>
+      </div>
+    </div>
+    <div id="tareaSer"></div>
+    <div id="resultadoSer"></div>
+  </section>
+
+  <!-- ============ M5 RESUMEN ============ -->
+  <section id="resumen" class="pantalla">
+    <div class="fila">
+      <div class="caja ancho2">
+        <h3>Texto a resumir</h3>
+        <div class="controles">
+          <button id="btnEjemplo" class="sec">Cargar texto de ejemplo</button>
+          <input type="file" id="archivoTexto" accept=".txt,.pdf">
+        </div>
+        <textarea id="textoResumen" rows="12" placeholder="Pegue aquí el informe técnico..."></textarea>
+        <label>Resumen de referencia (opcional, para calcular ROUGE):</label>
+        <textarea id="textoReferencia" rows="2"></textarea>
+      </div>
+      <div class="caja">
+        <h3>Opciones</h3>
+        <label>Longitud por: <select id="resModo"><option value="n">N.º de oraciones</option><option value="p">% del original</option></select></label>
+        <label>Valor: <input type="number" id="resValor" value="5" min="1"></label>
+        <button id="btnExtractivo">Resumen extractivo (TextRank)</button>
+        <hr>
+        <p class="ayuda">El resumen abstractivo (mT5) es opcional: descarga un modelo de ~2.3 GB la primera vez y puede generar frases imprecisas. Contrástelo siempre con el texto original.</p>
+        <button id="btnAbstractivo" class="sec">Resumen abstractivo (mT5)</button>
+      </div>
+    </div>
+    <div id="tareaRes"></div>
+    <div id="resultadoRes"></div>
+  </section>
+
+  <!-- ============ BASE DE CONOCIMIENTO ============ -->
+  <section id="conocimiento" class="pantalla">
+    <div class="caja">
+      <h3>Clases guardadas</h3>
+      <p class="ayuda">Cada clase guarda su nombre, mantenimiento, criticidad y la huella de sus imágenes (embedding promedio y textura). Se usa para recomendar cuando se carga un dataset similar.</p>
+      <div class="controles">
+        <a class="boton sec" href="/api/conocimiento/exportar">Exportar JSON</a>
+        <label class="boton sec">Importar JSON <input type="file" id="importarKB" accept=".json" hidden></label>
+      </div>
+      <div id="tablaKB"></div>
+    </div>
+  </section>
+
+  <!-- ============ HISTORIAL ============ -->
+  <section id="historial" class="pantalla">
+    <div class="caja">
+      <div class="controles">
+        <a class="boton" href="/api/historial/csv">Exportar CSV</a>
+        <a class="boton" href="/api/historial/pdf" target="_blank">Generar reporte PDF</a>
+        <button id="btnBorrarHist" class="peligro">Borrar historial</button>
+      </div>
+      <div id="tablaHist"></div>
+    </div>
+  </section>
+</main>
+
+<div id="aviso" class="aviso oculto"></div>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+SIDDESA - Sistema Inteligente para la Detección de Defectos en Superficies de Acero
+====================================================================================
+
+INICIO RÁPIDO (Windows 10/11)
+1. Descomprima esta carpeta (por ejemplo en C:\SIDDESA).
+2. Doble clic en  instalar.bat   (solo la primera vez; elija 1 = GPU NVIDIA o 2 = CPU).
+3. Doble clic en  ejecutar.bat   (se abre el navegador en http://127.0.0.1:8000).
+
+O desde una terminal (cmd) dentro de la carpeta:
+   instalar.bat
+   ejecutar.bat
+
+Opcional: instalar_opcional_mt5.bat  -> habilita el resumen abstractivo con mT5.
+
+Manuales: carpeta docs\ (Manual de instalación y Manual de usuario en Word).
+
+ESTRUCTURA
+  backend\        API (FastAPI) y módulos de IA (backend\ia\)
+  frontend\       Interfaz web (HTML, CSS, JavaScript)
+  data\           Datasets descomprimidos, archivos subidos y textos de ejemplo
+  artifacts\      Modelos entrenados, base de conocimiento, historial (SQLite) y reportes
+  docs\           Manuales
